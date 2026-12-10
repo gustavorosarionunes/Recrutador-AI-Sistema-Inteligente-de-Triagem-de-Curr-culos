@@ -11,34 +11,67 @@ uploadBtn.addEventListener("click", async () => {
   if (!files.length) return alert("Selecione pelo menos um currículo!");
 
   const formData = new FormData();
-  for (let f of files) formData.append("files", f);
+  for (const f of files) formData.append("files", f);
 
-  const res = await fetch(`${API_URL}/upload`, { method: "POST", body: formData });
-  alert(res.ok ? "✅ Currículos enviados!" : "❌ Erro no envio.");
+  try {
+    const res = await fetch(`${API_URL}/upload`, { method: "POST", body: formData });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      return alert(`❌ Erro no envio: ${err.detail || res.statusText}`);
+    }
+    alert("✅ Currículos enviados!");
+  } catch {
+    alert("❌ Não foi possível conectar ao servidor.");
+  }
 });
 
 analyzeBtn.addEventListener("click", async () => {
   const vaga = jobSelect.value;
   if (!vaga) return alert("Selecione uma vaga!");
 
-  const res = await fetch(`${API_URL}/analyze`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ job_description: vaga }),
-  });
-
-  const data = await res.json();
-  showRanking(data.ranking, vaga);
+  try {
+    const res = await fetch(`${API_URL}/analyze`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ job_description: vaga }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      return alert(`❌ Erro na análise: ${err.detail || res.statusText}`);
+    }
+    const data = await res.json();
+    showRanking(data.ranking || [], vaga);
+  } catch {
+    alert("❌ Não foi possível conectar ao servidor.");
+  }
 });
 
 function showRanking(ranking, vaga) {
-  rankingDiv.innerHTML = `<h3>📊 Ranking para ${vaga}</h3>`;
+  rankingDiv.replaceChildren();
+
+  const heading = document.createElement("h3");
+  heading.textContent = `📊 Ranking para ${vaga}`;
+  rankingDiv.appendChild(heading);
+
+  if (!ranking.length) {
+    const empty = document.createElement("p");
+    empty.textContent = "Nenhum currículo encontrado para análise. Faça o upload primeiro.";
+    rankingDiv.appendChild(empty);
+    return;
+  }
+
   ranking.forEach((r, i) => {
-    rankingDiv.innerHTML += `
-      <div>
-        <strong>${i + 1}. ${r.filename}</strong><br>
-        Compatibilidade: <b>${(r.score * 100).toFixed(1)}%</b>
-      </div>
-    `;
+    const item = document.createElement("div");
+
+    const title = document.createElement("strong");
+    title.textContent = `${i + 1}. ${r.filename}`;
+
+    const br = document.createElement("br");
+    const label = document.createTextNode("Compatibilidade: ");
+    const score = document.createElement("b");
+    score.textContent = `${(r.score * 100).toFixed(1)}%`;
+
+    item.append(title, br, label, score);
+    rankingDiv.appendChild(item);
   });
 }

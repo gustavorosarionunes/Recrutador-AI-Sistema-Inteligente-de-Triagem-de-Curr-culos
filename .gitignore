@@ -2,6 +2,7 @@
 __pycache__/
 *.py[codz]
 *$py.class
+recrutadorai_webapp_final/backend/uploads/
 
 # C extensions
 *.so
